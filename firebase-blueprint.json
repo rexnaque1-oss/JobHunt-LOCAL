@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud-synced user profile and resume background for an authenticated JobHunt Local user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Account email address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact mobile number."
+        },
+        "location": {
+          "type": "string",
+          "description": "City or municipality in Davao Region."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["APPLICANT", "MANAGER"],
+          "description": "Active workspace role."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Company name if acting as Hiring Manager."
+        },
+        "companyIndustry": {
+          "type": "string",
+          "description": "Company industry."
+        },
+        "degree": {
+          "type": "string",
+          "description": "Academic degree or program."
+        },
+        "school": {
+          "type": "string",
+          "description": "University or college name."
+        },
+        "graduationYear": {
+          "type": "string",
+          "description": "Graduation year."
+        },
+        "skillsCsv": {
+          "type": "string",
+          "description": "Comma-separated skills."
+        },
+        "hobbiesCsv": {
+          "type": "string",
+          "description": "Comma-separated hobbies and interests."
+        },
+        "workExperience": {
+          "type": "string",
+          "description": "Work experience or OJT summary."
+        },
+        "certifications": {
+          "type": "string",
+          "description": "Licenses and certifications."
+        },
+        "careerObjective": {
+          "type": "string",
+          "description": "Applicant career objective."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "fullName", "email", "location", "role", "createdAt", "updatedAt"]
+    },
+    "CloudJob": {
+      "title": "CloudJob",
+      "description": "Cloud-synced job opening posted by an authenticated manager.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the manager who posted the job."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Publicly queryable listing visibility."
+        },
+        "title": {
+          "type": "string",
+          "description": "Job title."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Company name."
+        },
+        "managerName": {
+          "type": "string",
+          "description": "Hiring manager display name."
+        },
+        "managerEmail": {
+          "type": "string",
+          "description": "Hiring manager contact email."
+        },
+        "location": {
+          "type": "string",
+          "description": "Davao municipality and province."
+        },
+        "category": {
+          "type": "string",
+          "description": "Job category."
+        },
+        "employmentType": {
+          "type": "string",
+          "description": "Full-time, Part-time, Contractual, Internship, or Freelance."
+        },
+        "salaryDisplay": {
+          "type": "string",
+          "description": "Formatted salary range in Philippine Pesos."
+        },
+        "salaryMin": {
+          "type": "integer",
+          "description": "Minimum monthly salary."
+        },
+        "salaryMax": {
+          "type": "integer",
+          "description": "Maximum monthly salary."
+        },
+        "openSlots": {
+          "type": "integer",
+          "description": "Remaining open slots."
+        },
+        "closed": {
+          "type": "boolean",
+          "description": "Whether the opening is Filled / Closed."
+        },
+        "freshGradFriendly": {
+          "type": "boolean",
+          "description": "Whether fresh graduates without prior full-time experience can apply."
+        },
+        "description": {
+          "type": "string",
+          "description": "Role overview."
+        },
+        "requirements": {
+          "type": "string",
+          "description": "Qualifications and requirements."
+        },
+        "skillsCsv": {
+          "type": "string",
+          "description": "Comma-separated required skills."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerUid", "visibility", "title", "companyName", "managerName", "managerEmail", "location", "category", "employmentType", "salaryDisplay", "salaryMin", "salaryMax", "openSlots", "closed", "freshGradFriendly", "description", "requirements", "skillsCsv", "createdAt", "updatedAt"]
+    },
+    "CloudApplication": {
+      "title": "CloudApplication",
+      "description": "Cloud-synced job application with manager-locked status and interview slots.",
+      "type": "object",
+      "properties": {
+        "applicantUid": {
+          "type": "string",
+          "description": "Applicant Firebase Auth UID."
+        },
+        "managerUid": {
+          "type": "string",
+          "description": "Hiring manager Firebase Auth UID (or empty string for local company)."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Bounded array (max 2) of authorized participant UIDs."
+        },
+        "jobDocId": {
+          "type": "string",
+          "description": "Target job key or Firestore document ID."
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Snapshot of the job title."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Snapshot of the hiring company."
+        },
+        "applicantName": {
+          "type": "string",
+          "description": "Applicant full name."
+        },
+        "applicantEmail": {
+          "type": "string",
+          "description": "Applicant contact email."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Applied", "Under Review", "Shortlisted", "Interview", "Accepted", "Rejected"],
+          "description": "Manager-controlled application status."
+        },
+        "resumeFileName": {
+          "type": "string",
+          "description": "Attached resume filename."
+        },
+        "resumeTextPreview": {
+          "type": "string",
+          "description": "Resume text summary/preview."
+        },
+        "coverLetter": {
+          "type": "string",
+          "description": "Applicant cover letter."
+        },
+        "availability": {
+          "type": "string",
+          "description": "Applicant start availability."
+        },
+        "portfolioLink": {
+          "type": "string",
+          "description": "Optional portfolio URL."
+        },
+        "managerReply": {
+          "type": "string",
+          "description": "Hiring manager feedback or instructions."
+        },
+        "offeredInterviewSlotsPipe": {
+          "type": "string",
+          "description": "Pipe-delimited interview time slots."
+        },
+        "selectedInterviewSlot": {
+          "type": "string",
+          "description": "Applicant-selected interview slot."
+        },
+        "interviewLocation": {
+          "type": "string",
+          "description": "Physical office address or video meeting link for the interview."
+        },
+        "readByManager": {
+          "type": "boolean",
+          "description": "Whether manager marked the application read."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["applicantUid", "managerUid", "participantUids", "jobDocId", "jobTitle", "companyName", "applicantName", "applicantEmail", "status", "resumeFileName", "coverLetter", "availability", "readByManager", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Direct applicant-manager chat message inside an application thread.",
+      "type": "object",
+      "properties": {
+        "applicationDocId": {
+          "type": "string",
+          "description": "Parent application document ID."
+        },
+        "senderUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of message sender."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Sender display name."
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["APPLICANT", "MANAGER"],
+          "description": "Role of sender."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Bounded array (max 2) of authorized participant UIDs."
+        },
+        "body": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server message timestamp."
+        }
+      },
+      "required": ["applicationDocId", "senderUid", "senderName", "senderRole", "participantUids", "body", "createdAt"]
+    },
+    "SavedJobRecord": {
+      "title": "SavedJobRecord",
+      "description": "User bookmarked job record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobDocId": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "companyName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobDocId", "jobTitle", "companyName", "createdAt"]
+    },
+    "AiReportRecord": {
+      "title": "AiReportRecord",
+      "description": "User saved AI compatibility report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobDocId": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "companyName": { "type": "string" },
+        "score": { "type": "integer" },
+        "matchingSkillsCsv": { "type": "string" },
+        "missingSkillsCsv": { "type": "string" },
+        "educationFit": { "type": "string" },
+        "experienceFit": { "type": "string" },
+        "strengthsPipe": { "type": "string" },
+        "recommendationsPipe": { "type": "string" },
+        "nextStepsPipe": { "type": "string" },
+        "offlineDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobDocId", "jobTitle", "companyName", "score", "offlineDemo", "createdAt"]
+    },
+    "NotificationRecord": {
+      "title": "NotificationRecord",
+      "description": "User job and hiring notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobDocId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "managerName": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobDocId", "companyName", "managerName", "type", "title", "message", "readFlag", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and resume background."
+    },
+    "/users/{userId}/saved_jobs/{savedJobId}": {
+      "schema": { "$ref": "#/entities/SavedJobRecord" },
+      "description": "Owner-isolated bookmarked job records."
+    },
+    "/users/{userId}/ai_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AiReportRecord" },
+      "description": "Owner-isolated saved AI job match reports."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationRecord" },
+      "description": "Owner-isolated job and application notifications."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/CloudJob" },
+      "description": "Cloud-synced job openings posted by verified authenticated managers."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/CloudApplication" },
+      "description": "Applications accessible only to participating applicant and hiring manager."
+    },
+    "/applications/{applicationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Direct applicant-manager chat messages scoped to the parent application participants."
+    }
+  }
+}

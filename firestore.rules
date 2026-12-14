@@ -1,0 +1,346 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.location is string && data.location.size() >= 1 && data.location.size() <= 120 &&
+             data.role in ['APPLICANT', 'MANAGER'] &&
+             isOptString(data, 'phone', 30) &&
+             isOptString(data, 'companyName', 140) &&
+             isOptString(data, 'companyIndustry', 100) &&
+             isOptString(data, 'degree', 140) &&
+             isOptString(data, 'school', 160) &&
+             isOptString(data, 'graduationYear', 16) &&
+             isOptString(data, 'skillsCsv', 500) &&
+             isOptString(data, 'hobbiesCsv', 500) &&
+             isOptString(data, 'workExperience', 1200) &&
+             isOptString(data, 'certifications', 600) &&
+             isOptString(data, 'careerObjective', 1000) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedJob(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.jobDocId is string && data.jobDocId.size() >= 1 && data.jobDocId.size() <= 128 &&
+             data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 160 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAiReport(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.jobDocId is string && data.jobDocId.size() >= 1 && data.jobDocId.size() <= 128 &&
+             data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 160 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.offlineDemo is bool &&
+             isOptString(data, 'matchingSkillsCsv', 500) &&
+             isOptString(data, 'missingSkillsCsv', 500) &&
+             isOptString(data, 'educationFit', 600) &&
+             isOptString(data, 'experienceFit', 600) &&
+             isOptString(data, 'strengthsPipe', 1200) &&
+             isOptString(data, 'recommendationsPipe', 1200) &&
+             isOptString(data, 'nextStepsPipe', 1200) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNotification(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.jobDocId is string && data.jobDocId.size() >= 1 && data.jobDocId.size() <= 128 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+             data.managerName is string && data.managerName.size() >= 1 && data.managerName.size() <= 120 &&
+             data.type is string && data.type.size() >= 1 && data.type.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 800 &&
+             data.readFlag is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCloudJob(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.visibility == 'public' &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 160 &&
+             data.managerName is string && data.managerName.size() >= 2 && data.managerName.size() <= 120 &&
+             data.managerEmail is string && data.managerEmail.size() >= 3 && data.managerEmail.size() <= 120 &&
+             data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+             data.employmentType is string && data.employmentType.size() >= 2 && data.employmentType.size() <= 40 &&
+             data.salaryDisplay is string && data.salaryDisplay.size() >= 1 && data.salaryDisplay.size() <= 80 &&
+             data.salaryMin is int && data.salaryMin >= 0 && data.salaryMin <= 1000000 &&
+             data.salaryMax is int && data.salaryMax >= data.salaryMin && data.salaryMax <= 2000000 &&
+             data.openSlots is int && data.openSlots >= 0 && data.openSlots <= 500 &&
+             data.closed is bool &&
+             data.freshGradFriendly is bool &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+             data.requirements is string && data.requirements.size() >= 1 && data.requirements.size() <= 1500 &&
+             data.skillsCsv is string && data.skillsCsv.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidApplication(data) {
+      return data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128 &&
+             data.managerUid is string && data.managerUid.size() <= 128 &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 2 &&
+             (data.participantUids[0] is string) &&
+             (data.applicantUid in data.participantUids) &&
+             (data.managerUid == '' || data.managerUid in data.participantUids) &&
+             data.jobDocId is string && data.jobDocId.size() >= 1 && data.jobDocId.size() <= 128 &&
+             data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 160 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+             data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 100 &&
+             data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 120 &&
+             data.status in ['Applied', 'Under Review', 'Shortlisted', 'Interview', 'Accepted', 'Rejected'] &&
+             data.resumeFileName is string && data.resumeFileName.size() >= 1 && data.resumeFileName.size() <= 160 &&
+             data.coverLetter is string && data.coverLetter.size() >= 1 && data.coverLetter.size() <= 2000 &&
+             data.availability is string && data.availability.size() >= 1 && data.availability.size() <= 120 &&
+             isOptString(data, 'resumeTextPreview', 2000) &&
+             isOptString(data, 'portfolioLink', 300) &&
+             isOptString(data, 'managerReply', 1000) &&
+             isOptString(data, 'offeredInterviewSlotsPipe', 600) &&
+             isOptString(data, 'selectedInterviewSlot', 120) &&
+             isOptString(data, 'interviewLocation', 300) &&
+             data.readByManager is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, applicationId) {
+      return data.applicationDocId is string && data.applicationDocId == applicationId &&
+             data.senderUid is string && data.senderUid == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+             data.senderRole in ['APPLICANT', 'MANAGER'] &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 2 &&
+             (data.participantUids[0] is string) &&
+             (request.auth.uid in data.participantUids) &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- /users/{userId} (PII Strictly Isolated to Owner) ---
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'location', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'phone', 'location', 'role',
+                         'companyName', 'companyIndustry', 'degree', 'school',
+                         'graduationYear', 'skillsCsv', 'hobbiesCsv', 'workExperience',
+                         'certifications', 'careerObjective', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'email', 'phone', 'location', 'role',
+                         'companyName', 'companyIndustry', 'degree', 'school',
+                         'graduationYear', 'skillsCsv', 'hobbiesCsv', 'workExperience',
+                         'certifications', 'careerObjective', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /saved_jobs/{savedJobId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(savedJobId) &&
+                         incoming().keys().hasAll(['userId', 'jobDocId', 'jobTitle', 'companyName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'jobDocId', 'jobTitle', 'companyName', 'createdAt']) &&
+                         isValidSavedJob(incoming(), userId);
+        allow delete: if isOwner(userId) && isValidId(savedJobId);
+      }
+
+      match /ai_reports/{reportId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().keys().hasAll(['userId', 'jobDocId', 'jobTitle', 'companyName', 'score', 'offlineDemo', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'jobDocId', 'jobTitle', 'companyName', 'score',
+                           'matchingSkillsCsv', 'missingSkillsCsv', 'educationFit',
+                           'experienceFit', 'strengthsPipe', 'recommendationsPipe',
+                           'nextStepsPipe', 'offlineDemo', 'createdAt'
+                         ]) &&
+                         isValidAiReport(incoming(), userId);
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().keys().hasAll(['userId', 'jobDocId', 'companyName', 'managerName', 'type', 'title', 'message', 'readFlag', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'jobDocId', 'companyName', 'managerName', 'type', 'title', 'message', 'readFlag', 'createdAt']) &&
+                         isValidNotification(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidNotification(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readFlag']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+
+    // --- /jobs/{jobId} (Publicly queryable by visibility=='public', owner-managed writes) ---
+    match /jobs/{jobId} {
+      allow get: if isSignedIn() && isValidId(jobId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(jobId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'visibility', 'title', 'companyName', 'managerName', 'managerEmail',
+                         'location', 'category', 'employmentType', 'salaryDisplay', 'salaryMin', 'salaryMax',
+                         'openSlots', 'closed', 'freshGradFriendly', 'description', 'requirements',
+                         'skillsCsv', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'visibility', 'title', 'companyName', 'managerName', 'managerEmail',
+                         'location', 'category', 'employmentType', 'salaryDisplay', 'salaryMin', 'salaryMax',
+                         'openSlots', 'closed', 'freshGradFriendly', 'description', 'requirements',
+                         'skillsCsv', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCloudJob(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(jobId) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCloudJob(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'location', 'category', 'employmentType', 'salaryDisplay',
+                         'salaryMin', 'salaryMax', 'openSlots', 'closed', 'freshGradFriendly',
+                         'description', 'requirements', 'skillsCsv', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(jobId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // --- /applications/{applicationId} (Participant-isolated, tiered status lock) ---
+    match /applications/{applicationId} {
+      allow get: if isSignedIn() && isValidId(applicationId) && (request.auth.uid in existing().participantUids);
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(applicationId) &&
+                       incoming().applicantUid == request.auth.uid &&
+                       incoming().status == 'Applied' &&
+                       incoming().readByManager == false &&
+                       incoming().keys().hasAll([
+                         'applicantUid', 'managerUid', 'participantUids', 'jobDocId', 'jobTitle',
+                         'companyName', 'applicantName', 'applicantEmail', 'status',
+                         'resumeFileName', 'coverLetter', 'availability', 'readByManager',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'applicantUid', 'managerUid', 'participantUids', 'jobDocId', 'jobTitle',
+                         'companyName', 'applicantName', 'applicantEmail', 'status',
+                         'resumeFileName', 'resumeTextPreview', 'coverLetter', 'availability',
+                         'portfolioLink', 'managerReply', 'offeredInterviewSlotsPipe',
+                         'selectedInterviewSlot', 'interviewLocation', 'readByManager', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidApplication(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(applicationId) &&
+                       (request.auth.uid in existing().participantUids) &&
+                       isValidApplication(incoming()) &&
+                       incoming().applicantUid == existing().applicantUid &&
+                       incoming().managerUid == existing().managerUid &&
+                       incoming().participantUids == existing().participantUids &&
+                       incoming().jobDocId == existing().jobDocId &&
+                       incoming().createdAt == existing().createdAt &&
+                       !(existing().status in ['Accepted', 'Rejected']) &&
+                       (
+                         // Tier 1 (Hiring Manager): updates status, reply, offered slots, readByManager
+                         (
+                           existing().managerUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'managerReply', 'offeredInterviewSlotsPipe',
+                             'selectedInterviewSlot', 'interviewLocation', 'readByManager', 'updatedAt'
+                           ])
+                         ) ||
+                         // Tier 2 (Applicant): may ONLY select/reschedule interview slot when status is Interview
+                         (
+                           existing().applicantUid == request.auth.uid &&
+                           existing().status == 'Interview' &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'selectedInterviewSlot', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if false;
+
+      // --- /applications/{applicationId}/messages/{messageId} (Direct Chat) ---
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(applicationId) && isValidId(messageId) &&
+                      (request.auth.uid in existing().participantUids);
+        allow list: if isSignedIn() && (request.auth.uid in existing().participantUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(applicationId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'applicationDocId', 'senderUid', 'senderName',
+                           'senderRole', 'participantUids', 'body', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'applicationDocId', 'senderUid', 'senderName',
+                           'senderRole', 'participantUids', 'body', 'createdAt'
+                         ]) &&
+                         isValidChatMessage(incoming(), applicationId) &&
+                         exists(/databases/$(database)/documents/applications/$(applicationId)) &&
+                         (request.auth.uid in get(/databases/$(database)/documents/applications/$(applicationId)).data.participantUids);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

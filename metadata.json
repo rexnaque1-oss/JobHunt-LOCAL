@@ -1,0 +1,6 @@
+{
+  "name": "JobHunt Local",
+  "description": "Find Opportunities. Match Your Skills. Build Your Future. Local job board and career platform for Davao Oriental & Davao Region with Gemini AI Job Match.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
